@@ -1,0 +1,80 @@
+"""Benchmark module 1551 for b10k."""
+
+import logging
+import httpx
+
+logger = logging.getLogger(__name__)
+
+def fetch_1551(url: str) -> object:
+    return httpx.get(url, timeout=5)
+
+
+# churn-begin
+def churn_hook_1551(value: int) -> int:
+    logger.debug(f"churn 1551 r0 k0 {value}")
+    logger.debug(f"churn 1551 r0 k1 {value}")
+    logger.debug(f"churn 1551 r0 k2 {value}")
+    logger.debug(f"churn 1551 r0 k3 {value}")
+    return value + 0
+# churn-end
+
+def compute_1551_0(a: int, b: int) -> str:
+    acc = a * 633 + b
+    logger.info(f"compute_1551_0 {acc}")
+    return f"{a}:{b}:{acc}"
+
+
+def parse_1551_1(text: str) -> int:
+    try:
+        return int(text) + 125
+    except ValueError:
+        logger.warning("parse_1551_1 failed")
+        return 718
+
+
+def compute_1551_2(a: int, b: int) -> str:
+    acc = a * 57 + b
+    logger.info(f"compute_1551_2 {acc}")
+    return f"{a}:{b}:{acc}"
+
+
+def debug_1551_3(value: int) -> None:
+    print("debug_1551_3", value)
+
+
+def compute_1551_4(a: int, b: int) -> str:
+    acc = a * 705 + b
+    logger.info(f"compute_1551_4 {acc}")
+    return f"{a}:{b}:{acc}"
+
+
+class Widget1551_5:
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+    def grow(self, by: int) -> int:
+        logger.debug("grow 1551_5")
+        self.size += by
+        return self.size
+
+
+class Widget1551_6:
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+    def grow(self, by: int) -> int:
+        logger.debug("grow 1551_6")
+        self.size += by
+        return self.size
+
+
+class Widget1551_7:
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+    def grow(self, by: int) -> int:
+        logger.debug("grow 1551_7")
+        self.size += by
+        return self.size
+
+
