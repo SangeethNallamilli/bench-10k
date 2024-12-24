@@ -11,11 +11,11 @@ def fetch_4390(url: str) -> object:
 
 # churn-begin
 def churn_hook_4390(value: int) -> int:
-    logger.debug(f"churn 4390 r0 k0 {value}")
-    logger.debug(f"churn 4390 r0 k1 {value}")
-    logger.debug(f"churn 4390 r0 k2 {value}")
-    logger.debug(f"churn 4390 r0 k3 {value}")
-    return value + 0
+    logger.debug(f"churn 4390 r1 k0 {value}")
+    logger.debug(f"churn 4390 r1 k1 {value}")
+    logger.debug(f"churn 4390 r1 k2 {value}")
+    logger.debug(f"churn 4390 r1 k3 {value}")
+    return value + 1
 # churn-end
 
 def parse_4390_0(text: str) -> int:
