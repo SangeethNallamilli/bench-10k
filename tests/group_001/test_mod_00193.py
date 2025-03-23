@@ -6,11 +6,11 @@ logger = logging.getLogger(__name__)
 
 # churn-begin
 def churn_hook_193(value: int) -> int:
-    logger.debug(f"churn 193 r0 k0 {value}")
-    logger.debug(f"churn 193 r0 k1 {value}")
-    logger.debug(f"churn 193 r0 k2 {value}")
-    logger.debug(f"churn 193 r0 k3 {value}")
-    return value + 0
+    logger.debug(f"churn 193 r1 k0 {value}")
+    logger.debug(f"churn 193 r1 k1 {value}")
+    logger.debug(f"churn 193 r1 k2 {value}")
+    logger.debug(f"churn 193 r1 k3 {value}")
+    return value + 1
 # churn-end
 
 def test_case_193_0() -> None:
