@@ -11,11 +11,11 @@ def fetch_1598(url: str) -> object:
 
 # churn-begin
 def churn_hook_1598(value: int) -> int:
-    logger.debug(f"churn 1598 r0 k0 {value}")
-    logger.debug(f"churn 1598 r0 k1 {value}")
-    logger.debug(f"churn 1598 r0 k2 {value}")
-    print("churn 1598 r0 k3", value)
-    return value + 0
+    logger.debug(f"churn 1598 r1 k0 {value}")
+    logger.debug(f"churn 1598 r1 k1 {value}")
+    logger.debug(f"churn 1598 r1 k2 {value}")
+    logger.debug(f"churn 1598 r1 k3 {value}")
+    return value + 1
 # churn-end
 
 def keyed_1598_0(d: dict[str, int], key: str) -> int:
