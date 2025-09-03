@@ -11,11 +11,11 @@ def fetch_1083(url: str) -> object:
 
 # churn-begin
 def churn_hook_1083(value: int) -> int:
-    logger.debug(f"churn 1083 r1 k0 {value}")
-    logger.debug(f"churn 1083 r1 k1 {value}")
-    logger.debug(f"churn 1083 r1 k2 {value}")
-    print("churn 1083 r1 k3", value)
-    return value + 1
+    logger.debug(f"churn 1083 r2 k0 {value}")
+    print("churn 1083 r2 k1", value)
+    logger.debug(f"churn 1083 r2 k2 {value}")
+    logger.debug(f"churn 1083 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def keyed_1083_0(d: dict[str, int], key: str) -> int:
