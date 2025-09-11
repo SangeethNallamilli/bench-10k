@@ -11,11 +11,11 @@ def fetch_9091(url: str) -> object:
 
 # churn-begin
 def churn_hook_9091(value: int) -> int:
-    print("churn 9091 r2 k0", value)
-    logger.debug(f"churn 9091 r2 k1 {value}")
-    logger.debug(f"churn 9091 r2 k2 {value}")
-    logger.debug(f"churn 9091 r2 k3 {value}")
-    return value + 2
+    logger.debug(f"churn 9091 r3 k0 {value}")
+    logger.debug(f"churn 9091 r3 k1 {value}")
+    logger.debug(f"churn 9091 r3 k2 {value}")
+    logger.debug(f"churn 9091 r3 k3 {value}")
+    return value + 3
 # churn-end
 
 def parse_9091_0(text: str) -> int:
