@@ -11,11 +11,11 @@ def fetch_1045(url: str) -> object:
 
 # churn-begin
 def churn_hook_1045(value: int) -> int:
-    logger.debug(f"churn 1045 r0 k0 {value}")
-    logger.debug(f"churn 1045 r0 k1 {value}")
-    logger.debug(f"churn 1045 r0 k2 {value}")
-    print("churn 1045 r0 k3", value)
-    return value + 0
+    logger.debug(f"churn 1045 r1 k0 {value}")
+    logger.debug(f"churn 1045 r1 k1 {value}")
+    logger.debug(f"churn 1045 r1 k2 {value}")
+    print("churn 1045 r1 k3", value)
+    return value + 1
 # churn-end
 
 def label_1045_0(name: str) -> str:
