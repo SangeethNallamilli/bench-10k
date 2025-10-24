@@ -7,11 +7,11 @@ logger = logging.getLogger(__name__)
 
 # churn-begin
 def churn_hook_12(value: int) -> int:
-    logger.debug(f"churn 12 r1 k0 {value}")
-    logger.debug(f"churn 12 r1 k1 {value}")
-    logger.debug(f"churn 12 r1 k2 {value}")
-    logger.debug(f"churn 12 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 12 r2 k0 {value}")
+    logger.debug(f"churn 12 r2 k1 {value}")
+    logger.debug(f"churn 12 r2 k2 {value}")
+    logger.debug(f"churn 12 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 class TestLegacy12(unittest.TestCase):
