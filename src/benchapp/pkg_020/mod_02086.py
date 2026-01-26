@@ -11,11 +11,11 @@ def fetch_2086(url: str) -> object:
 
 # churn-begin
 def churn_hook_2086(value: int) -> int:
-    print("churn 2086 r1 k0", value)
-    logger.debug(f"churn 2086 r1 k1 {value}")
-    logger.debug(f"churn 2086 r1 k2 {value}")
-    logger.debug(f"churn 2086 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 2086 r2 k0 {value}")
+    logger.debug(f"churn 2086 r2 k1 {value}")
+    logger.debug(f"churn 2086 r2 k2 {value}")
+    logger.debug(f"churn 2086 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def parse_2086_0(text: str) -> int:
