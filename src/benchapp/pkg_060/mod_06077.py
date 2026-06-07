@@ -11,11 +11,11 @@ def fetch_6077(url: str) -> object:
 
 # churn-begin
 def churn_hook_6077(value: int) -> int:
-    print("churn 6077 r1 k0", value)
-    logger.debug(f"churn 6077 r1 k1 {value}")
-    logger.debug(f"churn 6077 r1 k2 {value}")
-    logger.debug(f"churn 6077 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 6077 r2 k0 {value}")
+    print("churn 6077 r2 k1", value)
+    logger.debug(f"churn 6077 r2 k2 {value}")
+    logger.debug(f"churn 6077 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def legacy_6077_0(a, b):
