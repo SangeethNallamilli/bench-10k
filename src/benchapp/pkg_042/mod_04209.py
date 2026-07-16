@@ -11,11 +11,11 @@ def fetch_4209(url: str) -> object:
 
 # churn-begin
 def churn_hook_4209(value: int) -> int:
-    logger.debug(f"churn 4209 r0 k0 {value}")
-    logger.debug(f"churn 4209 r0 k1 {value}")
-    logger.debug(f"churn 4209 r0 k2 {value}")
-    logger.debug(f"churn 4209 r0 k3 {value}")
-    return value + 0
+    logger.debug(f"churn 4209 r1 k0 {value}")
+    logger.debug(f"churn 4209 r1 k1 {value}")
+    print("churn 4209 r1 k2", value)
+    logger.debug(f"churn 4209 r1 k3 {value}")
+    return value + 1
 # churn-end
 
 def safe_4209_0(x: int) -> int:
