@@ -11,11 +11,11 @@ def fetch_5209(url: str) -> object:
 
 # churn-begin
 def churn_hook_5209(value: int) -> int:
-    logger.debug(f"churn 5209 r1 k0 {value}")
-    logger.debug(f"churn 5209 r1 k1 {value}")
-    logger.debug(f"churn 5209 r1 k2 {value}")
-    logger.debug(f"churn 5209 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 5209 r2 k0 {value}")
+    logger.debug(f"churn 5209 r2 k1 {value}")
+    logger.debug(f"churn 5209 r2 k2 {value}")
+    logger.debug(f"churn 5209 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 class Widget5209_0:
