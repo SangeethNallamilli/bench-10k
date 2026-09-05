@@ -11,11 +11,11 @@ def fetch_8031(url: str) -> object:
 
 # churn-begin
 def churn_hook_8031(value: int) -> int:
-    print("churn 8031 r1 k0", value)
-    logger.debug(f"churn 8031 r1 k1 {value}")
-    logger.debug(f"churn 8031 r1 k2 {value}")
-    logger.debug(f"churn 8031 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 8031 r2 k0 {value}")
+    logger.debug(f"churn 8031 r2 k1 {value}")
+    logger.debug(f"churn 8031 r2 k2 {value}")
+    logger.debug(f"churn 8031 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def guarded_8031_0(d: dict[str, int], key: str) -> int:
