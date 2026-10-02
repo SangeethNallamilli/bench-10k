@@ -11,11 +11,11 @@ def fetch_8934(url: str) -> object:
 
 # churn-begin
 def churn_hook_8934(value: int) -> int:
-    logger.debug(f"churn 8934 r1 k0 {value}")
-    logger.debug(f"churn 8934 r1 k1 {value}")
-    logger.debug(f"churn 8934 r1 k2 {value}")
-    logger.debug(f"churn 8934 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 8934 r2 k0 {value}")
+    logger.debug(f"churn 8934 r2 k1 {value}")
+    logger.debug(f"churn 8934 r2 k2 {value}")
+    logger.debug(f"churn 8934 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def guarded_8934_0(d: dict[str, int], key: str) -> int:

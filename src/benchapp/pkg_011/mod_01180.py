@@ -1,12 +1,12 @@
 """Benchmark module 1180 for b10k."""
 
 import logging
-import requests
+import httpx
 
 logger = logging.getLogger(__name__)
 
 def fetch_1180(url: str) -> object:
-    return requests.get(url, timeout=5)
+    return httpx.get(url, timeout=5)
 
 
 # churn-begin

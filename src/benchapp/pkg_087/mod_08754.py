@@ -11,11 +11,11 @@ def fetch_8754(url: str) -> object:
 
 # churn-begin
 def churn_hook_8754(value: int) -> int:
-    logger.debug(f"churn 8754 r3 k0 {value}")
-    logger.debug(f"churn 8754 r3 k1 {value}")
-    logger.debug(f"churn 8754 r3 k2 {value}")
-    logger.debug(f"churn 8754 r3 k3 {value}")
-    return value + 3
+    logger.debug(f"churn 8754 r4 k0 {value}")
+    logger.debug(f"churn 8754 r4 k1 {value}")
+    logger.debug(f"churn 8754 r4 k2 {value}")
+    logger.debug(f"churn 8754 r4 k3 {value}")
+    return value + 4
 # churn-end
 
 def compute_8754_0(a: int, b: int) -> str:

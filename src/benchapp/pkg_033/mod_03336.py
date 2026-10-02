@@ -11,11 +11,11 @@ def fetch_3336(url: str) -> object:
 
 # churn-begin
 def churn_hook_3336(value: int) -> int:
-    logger.debug(f"churn 3336 r1 k0 {value}")
-    print("churn 3336 r1 k1", value)
-    logger.debug(f"churn 3336 r1 k2 {value}")
-    logger.debug(f"churn 3336 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 3336 r2 k0 {value}")
+    logger.debug(f"churn 3336 r2 k1 {value}")
+    logger.debug(f"churn 3336 r2 k2 {value}")
+    logger.debug(f"churn 3336 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def parse_3336_0(text: str) -> int:

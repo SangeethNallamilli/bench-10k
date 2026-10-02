@@ -11,11 +11,11 @@ def fetch_4930(url: str) -> object:
 
 # churn-begin
 def churn_hook_4930(value: int) -> int:
-    logger.debug(f"churn 4930 r1 k0 {value}")
-    logger.debug(f"churn 4930 r1 k1 {value}")
-    logger.debug(f"churn 4930 r1 k2 {value}")
-    logger.debug(f"churn 4930 r1 k3 {value}")
-    return value + 1
+    logger.debug(f"churn 4930 r2 k0 {value}")
+    logger.debug(f"churn 4930 r2 k1 {value}")
+    logger.debug(f"churn 4930 r2 k2 {value}")
+    logger.debug(f"churn 4930 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def legacy_4930_0(a, b):
