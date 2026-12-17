@@ -1,0 +1,110 @@
+# Absolute sandbox benchmark for T-040 / CON-55.
+# Runs the published composite Action on the benchmark PR in 5 fresh ubuntu-latest
+# jobs, records the Action step's wall-clock time (checkout excluded), and captures
+# the I-12 per-stage stats from the same base/head pair. Manual/PR-only; no secrets.
+name: absolute-bench
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: absolute-bench-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    name: absolute-bench (${{ github.event.pull_request.head.ref }}) run ${{ matrix.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5]
+    steps:
+      - name: Check out the benchmark PR (excluded from timing)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Start wall clock before the Action step
+        run: echo "CD_BENCH_START=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - name: Run conventiondrift Action
+        id: cd
+        uses: SangeethNallamilli/conventiondrift@c82938f63e4de25966723b1ce2beab2fca71eee1
+        with:
+          fail-on: none
+          comment: false
+          sarif: false
+      - name: Record Action step wall-clock time
+        env:
+          START_NS: ${{ env.CD_BENCH_START }}
+        run: |
+          set -euo pipefail
+          python3 - "$START_NS" <<'PY'
+          import os, sys, time
+          start = float(sys.argv[1])
+          wall = time.time() - start
+          path = os.path.join(os.environ["RUNNER_TEMP"], "action-wall-s.txt")
+          with open(path, "w", encoding="utf-8") as handle:
+              handle.write(f"{wall:.3f}\n")
+          print(f"action_step_wall_s={wall:.3f}")
+          PY
+      - name: Check out Action source for I-12 stats
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SangeethNallamilli/conventiondrift
+          ref: c82938f63e4de25966723b1ce2beab2fca71eee1
+          path: cd-action
+          persist-credentials: false
+      - name: Collect I-12 stats and validate timing
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT_PATH: ${{ steps.cd.outputs.report-path }}
+          STALE_COUNT: ${{ steps.cd.outputs.stale-count }}
+          NEW_STALE_COUNT: ${{ steps.cd.outputs.new-stale-count }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          PY="$(bash "$GITHUB_WORKSPACE/cd-action/entry/pick-python.sh")"
+          PYTHONPATH="$GITHUB_WORKSPACE/cd-action/src" PYTHONSAFEPATH=1 "$PY" -m conventiondrift check \
+            --repo "$GITHUB_WORKSPACE" \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA" \
+            --format text \
+            --output "$RUNNER_TEMP/stats-report.txt" \
+            --stats-out "$RUNNER_TEMP/stats.json" >/dev/null
+          cp "$REPORT_PATH" "$RUNNER_TEMP/action-report.json"
+          python3 - "$REPO_NAME" "$STALE_COUNT" "$NEW_STALE_COUNT" <<'PY'
+          import json, os, sys
+          repo = sys.argv[1]
+          limit = 15.0 if repo == "bench-500" else 60.0
+          temp = os.environ["RUNNER_TEMP"]
+          wall = float(open(os.path.join(temp, "action-wall-s.txt"), encoding="utf-8").read().strip())
+          stats = json.load(open(os.path.join(temp, "stats.json"), encoding="utf-8"))
+          if stats.get("schema") != "conventiondrift-stats/1":
+              raise SystemExit(f"bad stats schema: {stats.get('schema')!r}")
+          if [s.get("name") for s in stats.get("stages", [])] != ["startup", "discover", "head-analyze", "base-analyze", "history", "report"]:
+              raise SystemExit("stats stages do not match I-12 order")
+          if wall >= limit:
+              raise SystemExit(f"action step {wall:.3f}s >= {limit}s hard limit")
+          stale = int(sys.argv[2])
+          new_stale = int(sys.argv[3])
+          print(f"ok: action_step_wall_s={wall:.3f} limit_s={limit} stale={stale} new_stale={new_stale}")
+          PY
+      - name: Upload benchmark result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: absolute-bench-${{ github.event.pull_request.head.ref }}-run-${{ matrix.run }}
+          path: |
+            ${{ runner.temp }}/action-wall-s.txt
+            ${{ runner.temp }}/stats.json
+            ${{ runner.temp }}/stats-report.txt
+            ${{ runner.temp }}/action-report.json
+          retention-days: 14
