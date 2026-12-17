@@ -36,7 +36,7 @@ jobs:
         run: echo "CD_BENCH_START=$(date +%s.%N)" >> "$GITHUB_ENV"
       - name: Run conventiondrift Action
         id: cd
-        uses: SangeethNallamilli/conventiondrift@c7db2a4234b32346997c25a42516155fe63ec1d2
+        uses: SangeethNallamilli/conventiondrift@d6848fe5b618c6ea6534a655911e263dae54cc7c
         with:
           fail-on: none
           comment: false
@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: SangeethNallamilli/conventiondrift
-          ref: c7db2a4234b32346997c25a42516155fe63ec1d2
+          ref: d6848fe5b618c6ea6534a655911e263dae54cc7c
           path: cd-action
           persist-credentials: false
       - name: Collect I-12 stats and validate timing
