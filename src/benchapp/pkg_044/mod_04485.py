@@ -11,11 +11,11 @@ def fetch_4485(url: str) -> object:
 
 # churn-begin
 def churn_hook_4485(value: int) -> int:
-    logger.debug(f"churn 4485 r1 k0 {value}")
-    logger.debug(f"churn 4485 r1 k1 {value}")
-    logger.debug(f"churn 4485 r1 k2 {value}")
-    logger.debug(f"churn 4485 r1 k3 {value}")
-    return value + 1
+    print("churn 4485 r2 k0", value)
+    logger.debug(f"churn 4485 r2 k1 {value}")
+    logger.debug(f"churn 4485 r2 k2 {value}")
+    logger.debug(f"churn 4485 r2 k3 {value}")
+    return value + 2
 # churn-end
 
 def parse_4485_0(text: str) -> int:

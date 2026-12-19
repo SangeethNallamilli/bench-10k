@@ -1,12 +1,12 @@
 """Benchmark module 3531 for b10k."""
 
 import logging
-import requests
+import httpx
 
 logger = logging.getLogger(__name__)
 
 def fetch_3531(url: str) -> object:
-    return requests.get(url, timeout=5)
+    return httpx.get(url, timeout=5)
 
 
 # churn-begin

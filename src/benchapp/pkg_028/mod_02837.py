@@ -11,11 +11,11 @@ def fetch_2837(url: str) -> object:
 
 # churn-begin
 def churn_hook_2837(value: int) -> int:
-    logger.debug(f"churn 2837 r0 k0 {value}")
-    logger.debug(f"churn 2837 r0 k1 {value}")
-    logger.debug(f"churn 2837 r0 k2 {value}")
-    logger.debug(f"churn 2837 r0 k3 {value}")
-    return value + 0
+    logger.debug(f"churn 2837 r1 k0 {value}")
+    logger.debug(f"churn 2837 r1 k1 {value}")
+    print("churn 2837 r1 k2", value)
+    logger.debug(f"churn 2837 r1 k3 {value}")
+    return value + 1
 # churn-end
 
 def label_2837_0(name: str) -> str:
