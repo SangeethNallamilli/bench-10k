@@ -1,7 +1,8 @@
 # Absolute sandbox benchmark for T-040 / CON-55.
-# Runs the published composite Action on the benchmark PR in 5 fresh ubuntu-latest
-# jobs, records the Action step's wall-clock time (checkout excluded), and captures
-# the I-12 per-stage stats from the same base/head pair. Manual/PR-only; no secrets.
+# Runs the unpacked native conventiondrift Action archive on the benchmark PR in
+# 5 fresh ubuntu-latest jobs, records the Action step's wall-clock time (checkout
+# and setup excluded), and captures the I-12 per-stage stats from the same
+# base/head pair with the same native Action tree. Manual/PR-only; no secrets.
 name: absolute-bench
 
 on:
@@ -32,11 +33,67 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Check out unpacked native Action archive tree (excluded from timing)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository }}
+          ref: bench-action-v0.1.0-987470a8
+          path: cd-action
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check out benchmark validator source at 987470a8 (excluded from timing)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SangeethNallamilli/conventiondrift
+          ref: 987470a8803015be0820e8645efafaabcc5f8739
+          path: cd-tools
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Hide benchmark-only checkouts from repository status
+        run: |
+          set -euo pipefail
+          GIT_DIR="$(git rev-parse --git-dir)"
+          mkdir -p "$GIT_DIR/info"
+          printf '\n/cd-action/\n/cd-tools/\n' >> "$GIT_DIR/info/exclude"
+      - name: Verify benchmark revisions do not contain benchmark-only directories
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            if git cat-file -e "$sha:cd-action" 2>/dev/null || git cat-file -e "$sha:cd-tools" 2>/dev/null; then
+              echo "::error::benchmark revision $sha must not contain cd-action or cd-tools"
+              exit 1
+            fi
+          done
+      - name: Verify unpacked native Action tree (excluded from timing)
+        run: |
+          set -euo pipefail
+          test -f cd-action/action.yml
+          test -f cd-action/entry/cd_action.py
+          test -x cd-action/entry/pick-python.sh
+          grep -qxF '__version__ = "0.1.0"' cd-action/src/conventiondrift/__init__.py
+          python3 - <<'PY'
+          from pathlib import Path
+          native = Path("cd-action/native/linux-x86_64")
+          expected = {"_native_walk.abi3.so", "_native_report.abi3.so", "_native_parse.abi3.so"}
+          if native.is_symlink() or not native.is_dir():
+              raise SystemExit(f"missing native directory: {native}")
+          actual = {p.name for p in native.iterdir()}
+          if actual != expected:
+              raise SystemExit(f"native directory has {sorted(actual)}, expected {sorted(expected)}")
+          for name in sorted(expected):
+              p = native / name
+              if p.is_symlink() or not p.is_file() or p.stat().st_size == 0:
+                  raise SystemExit(f"invalid native module: {p}")
+          print("action tree native linux-x86_64:", ", ".join(sorted(expected)))
+          PY
       - name: Start wall clock before the Action step
         run: echo "CD_BENCH_START=$(date +%s.%N)" >> "$GITHUB_ENV"
       - name: Run conventiondrift Action
         id: cd
-        uses: SangeethNallamilli/conventiondrift@bd1f071a0d0b9e5feb688a4c91117bf593f76561
+        uses: ./cd-action
         with:
           fail-on: none
           comment: false
@@ -55,48 +112,205 @@ jobs:
               handle.write(f"{wall:.3f}\n")
           print(f"action_step_wall_s={wall:.3f}")
           PY
-      - name: Check out Action source for I-12 stats
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: SangeethNallamilli/conventiondrift
-          ref: bd1f071a0d0b9e5feb688a4c91117bf593f76561
-          path: cd-action
-          persist-credentials: false
-      - name: Collect I-12 stats and validate timing
+      - name: Preserve Action JSON report
+        env:
+          REPORT_PATH: ${{ steps.cd.outputs.report-path }}
+        run: |
+          set -euo pipefail
+          if [ -z "${REPORT_PATH:-}" ] || [ ! -s "${REPORT_PATH}" ]; then
+            echo "::error::Action did not produce a JSON report"
+            exit 1
+          fi
+          cp "${REPORT_PATH}" "$RUNNER_TEMP/action-report.json"
+      - name: Collect I-12 stats with the same native Action tree
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPORT_PATH: ${{ steps.cd.outputs.report-path }}
-          STALE_COUNT: ${{ steps.cd.outputs.stale-count }}
-          NEW_STALE_COUNT: ${{ steps.cd.outputs.new-stale-count }}
-          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
-          PY="$(bash "$GITHUB_WORKSPACE/cd-action/entry/pick-python.sh")"
-          PYTHONPATH="$GITHUB_WORKSPACE/cd-action/src" PYTHONSAFEPATH=1 "$PY" -m conventiondrift check \
-            --repo "$GITHUB_WORKSPACE" \
-            --base "$BASE_SHA" \
-            --head "$HEAD_SHA" \
-            --format text \
-            --output "$RUNNER_TEMP/stats-report.txt" \
-            --stats-out "$RUNNER_TEMP/stats.json" >/dev/null
-          cp "$REPORT_PATH" "$RUNNER_TEMP/action-report.json"
-          python3 - "$REPO_NAME" "$STALE_COUNT" "$NEW_STALE_COUNT" <<'PY'
-          import json, os, sys
-          repo = sys.argv[1]
+          ACTION_DIR="$GITHUB_WORKSPACE/cd-action"
+          PY="$(bash "$ACTION_DIR/entry/pick-python.sh")"
+          cat > "$RUNNER_TEMP/collect_stats.py" <<'PY'
+          import contextlib
+          import os
+          import sys
+          from pathlib import Path
+
+
+          def main() -> int:
+              action_arg, repo_arg, base_sha, head_sha, stats_arg, text_arg = sys.argv[1:]
+              action_dir = Path(action_arg).resolve()
+              repo = Path(repo_arg).resolve()
+              src = (action_dir / "src").resolve()
+              native = (action_dir / "native" / "linux-x86_64").resolve()
+              stats_path = Path(stats_arg)
+              text_path = Path(text_arg)
+
+              if src.is_symlink() or not src.is_dir():
+                  raise SystemExit(f"missing Action src directory: {src}")
+              if native.is_symlink() or not native.is_dir():
+                  raise SystemExit(f"missing native Action directory: {native}")
+              expected = {"_native_walk.abi3.so", "_native_report.abi3.so", "_native_parse.abi3.so"}
+              entries = {p.name for p in native.iterdir()}
+              if entries != expected:
+                  raise SystemExit(f"native Action directory has {sorted(entries)}, expected {sorted(expected)}")
+              for name in sorted(expected):
+                  p = native / name
+                  if p.is_symlink() or not p.is_file() or p.stat().st_size == 0:
+                      raise SystemExit(f"invalid native module: {p}")
+
+              import conventiondrift
+
+              package_file = Path(conventiondrift.__file__).resolve()
+              if not package_file.is_relative_to(src):
+                  raise SystemExit(f"conventiondrift loaded from outside Action tree: {package_file}")
+              conventiondrift.__path__.append(str(native))
+
+              from conventiondrift.cli import main as cli_main
+
+              with open(os.devnull, "w", encoding="utf-8") as sink, contextlib.redirect_stdout(sink):
+                  code = cli_main([
+                      "check",
+                      "--repo", str(repo),
+                      "--base", base_sha,
+                      "--head", head_sha,
+                      "--format", "text",
+                      "--output", str(text_path),
+                      "--stats-out", str(stats_path),
+                  ])
+              if code != 0:
+                  raise SystemExit(code)
+
+              import conventiondrift.checkers.walk as walk
+              import conventiondrift.render.jsonreport as jsonreport
+
+              if not (
+                  walk.NATIVE_WALK_AVAILABLE
+                  and walk.NATIVE_PARSE_AVAILABLE
+                  and jsonreport.NATIVE_REPORT_AVAILABLE
+              ):
+                  raise SystemExit("native Action modules did not load for stats collection")
+              for module_name in (
+                  "conventiondrift._native_walk",
+                  "conventiondrift._native_report",
+                  "conventiondrift._native_parse",
+              ):
+                  module = sys.modules.get(module_name)
+                  if module is None:
+                      raise SystemExit(f"native module not imported: {module_name}")
+                  module_path = Path(module.__file__).resolve()
+                  if not module_path.is_relative_to(native):
+                      raise SystemExit(f"{module_name} loaded from outside Action native tree: {module_path}")
+              print(
+                  "stats: native_walk=%s native_parse=%s native_report=%s"
+                  % (
+                      walk.NATIVE_WALK_AVAILABLE,
+                      walk.NATIVE_PARSE_AVAILABLE,
+                      jsonreport.NATIVE_REPORT_AVAILABLE,
+                  )
+              )
+              return 0
+
+
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          PY
+          PYTHONPATH="$ACTION_DIR/src" PYTHONSAFEPATH=1 "$PY" "$RUNNER_TEMP/collect_stats.py" \
+            "$ACTION_DIR" "$GITHUB_WORKSPACE" "$BASE_SHA" "$HEAD_SHA" \
+            "$RUNNER_TEMP/stats.json" "$RUNNER_TEMP/stats-report.txt"
+      - name: Validate wall limit, I-12 stats, 125% stage budgets and E.12 finding
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          STALE_COUNT: ${{ steps.cd.outputs.stale-count }}
+          NEW_STALE_COUNT: ${{ steps.cd.outputs.new-stale-count }}
+        run: |
+          set -euo pipefail
+          python3 - "$GITHUB_WORKSPACE" "$REPO_NAME" "$HEAD_REF" "$BASE_SHA" "$HEAD_SHA" "$STALE_COUNT" "$NEW_STALE_COUNT" <<'PY'
+          import importlib.util
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          workspace, repo, head_ref, base_sha, head_sha, stale_arg, new_stale_arg = sys.argv[1:]
+          temp = Path(os.environ["RUNNER_TEMP"])
           limit = 15.0 if repo == "bench-500" else 60.0
-          temp = os.environ["RUNNER_TEMP"]
-          wall = float(open(os.path.join(temp, "action-wall-s.txt"), encoding="utf-8").read().strip())
-          stats = json.load(open(os.path.join(temp, "stats.json"), encoding="utf-8"))
-          if stats.get("schema") != "conventiondrift-stats/1":
-              raise SystemExit(f"bad stats schema: {stats.get('schema')!r}")
-          if [s.get("name") for s in stats.get("stages", [])] != ["startup", "discover", "head-analyze", "base-analyze", "history", "report"]:
-              raise SystemExit("stats stages do not match I-12 order")
+          profile = "b500" if repo == "bench-500" else "b10k"
+
+          wall = float((temp / "action-wall-s.txt").read_text(encoding="utf-8").strip())
+          stale = int(stale_arg)
+          new_stale = int(new_stale_arg)
+          stats = json.loads((temp / "stats.json").read_text(encoding="utf-8"))
+
+          benchlib_path = Path(workspace) / "cd-tools" / "tests" / "bench" / "benchlib.py"
+          spec = importlib.util.spec_from_file_location("t040_benchlib", benchlib_path)
+          if spec is None or spec.loader is None:
+              raise SystemExit(f"cannot load benchlib: {benchlib_path}")
+          benchlib = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = benchlib
+          spec.loader.exec_module(benchlib)
+
+          problems = []
+          if wall <= 0:
+              problems.append(f"action step wall {wall:.3f}s is not positive")
           if wall >= limit:
-              raise SystemExit(f"action step {wall:.3f}s >= {limit}s hard limit")
-          stale = int(sys.argv[2])
-          new_stale = int(sys.argv[3])
-          print(f"ok: action_step_wall_s={wall:.3f} limit_s={limit} stale={stale} new_stale={new_stale}")
+              problems.append(f"action step {wall:.3f}s >= {limit}s hard limit")
+          try:
+              benchlib.validate_stats(stats)
+          except benchlib.StatsSchemaError as exc:
+              problems.append(f"I-12 stats: {exc}")
+          else:
+              problems += benchlib.stage_budget_violations(stats, profile)
+
+          findings = None
+          if head_ref == "bench-pr-5000":
+              report = json.loads((temp / "action-report.json").read_text(encoding="utf-8"))
+              if report.get("schema") != "conventiondrift-report/3":
+                  problems.append(f"Action report schema: {report.get('schema')!r}")
+              if report.get("base") != base_sha or report.get("head") != head_sha:
+                  problems.append(
+                      f"Action report revisions {report.get('base')!r}..{report.get('head')!r} "
+                      f"!= {base_sha!r}..{head_sha!r}"
+                  )
+              rules = report.get("rules")
+              if not isinstance(rules, list):
+                  problems.append("Action report has no rules list")
+              else:
+                  warning_cases = {"made-stale-by-code", "stale-rule-added", "fixed"}
+                  findings = sorted(
+                      (r.get("id"), r.get("case"))
+                      for r in rules
+                      if isinstance(r, dict) and r.get("case") in warning_cases
+                  )
+                  expected = [("AGENTS.md:6", "made-stale-by-code")]
+                  if findings != expected:
+                      problems.append(
+                          f"E.12 expected finding mismatch: got {findings!r}, want {expected!r}"
+                      )
+                  else:
+                      rule = next(r for r in rules if r.get("id") == "AGENTS.md:6")
+                      base_verdict = (rule.get("base") or {}).get("verdict")
+                      head_verdict = (rule.get("head") or {}).get("verdict")
+                      head_following = ((rule.get("head") or {}).get("overall") or {}).get("following")
+                      actual = (rule.get("case"), base_verdict, head_verdict, head_following)
+                      expected_state = ("made-stale-by-code", "Contested", "Stale", 0)
+                      if actual != expected_state:
+                          problems.append(
+                              f"E.12 finding state {actual!r} != {expected_state!r}"
+                          )
+
+          if problems:
+              raise SystemExit("benchmark validation failed:\n" + "\n".join(f" - {p}" for p in problems))
+
+          stages = {s["name"]: s["seconds"] for s in stats["stages"]}
+          print(
+              f"ok: action_step_wall_s={wall:.3f} limit_s={limit} profile={profile} "
+              f"stages={json.dumps(stages, sort_keys=True)} stale={stale} new_stale={new_stale} "
+              f"findings={findings}"
+          )
           PY
       - name: Upload benchmark result
         if: always()
